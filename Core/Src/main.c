@@ -59,7 +59,9 @@
 //uint8_t right_turn_active = 0;
 uint8_t horn = 0;
 
-uint8_t stop_distance = 60; // in cm ok
+uint8_t stop_distance = 72; // in cm ok
+
+uint32_t turn_around_time = 3600;
 
 
 #define TRIG_PIN GPIO_PIN_15
@@ -183,12 +185,12 @@ void moveServo_right_forward(void){
 		servo_millis = HAL_GetTick();
 		servo_state = 1;
 	}
-	else if (HAL_GetTick() - servo_millis >= 800  && servo_state == 1){
+	else if (HAL_GetTick() - servo_millis >= 500  && servo_state == 1){
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 500);   // ~0°
 		servo_millis = HAL_GetTick(); //Reset Back to 0
 		servo_state = 2;
 	}
-	else if (HAL_GetTick() - servo_millis >= 1400 && servo_state == 2){
+	else if (HAL_GetTick() - servo_millis >= 1200 && servo_state == 2){
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);   // ~90°
 		servo_millis = HAL_GetTick();
 		servo_state = 1;
@@ -205,17 +207,17 @@ void moveServo_right_forward(void){
 void moveServo_left_forward(void){
 	if (servo_millis == 0){
 			servo_millis = HAL_GetTick();
-			servo_state = 1;
+			servo_state = 2;
 	}
-else if (HAL_GetTick() - servo_millis >= 800 && servo_state == 1){
+else if (HAL_GetTick() - servo_millis >= 500 && servo_state == 1){
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 2500);   // ~180°
 		servo_millis = HAL_GetTick(); //Reset Back to 0
-		servo_state = 2;
+//		servo_state = 2;
 	}
-	else if (HAL_GetTick() - servo_millis >= 1400 && servo_state == 2){
+	else if (HAL_GetTick() - servo_millis >= 1200 && servo_state == 2){
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);   // ~90°
-		servo_millis = HAL_GetTick(); //Reset Back to 0
-		servo_state = 1;
+//		servo_millis = HAL_GetTick(); //Reset Back to 0
+//		servo_state = 1;
 	}
 }
 
@@ -392,6 +394,8 @@ int main(void)
 
   // startup for leds and horn
 //  bist();
+  __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);
+  HAL_Delay(200);
 
 
   startTime = HAL_GetTick(); // start the "timer" for how long it takes to go down the hall (one way)
@@ -412,11 +416,12 @@ int main(void)
 
 
 		// This should stop the rover on the way back. Subtracting 7200 for the time it takes to turn around.
-		//TODO: This actually just breaks the code since stopTime is currently. BEN, THIS IS WHY YOU HAD TO ADD THE STATE/CHECK IF IT WAS DRIVING BACK.
-		if (HAL_GetTick() - stopTime - 7200 >= diffTime && robot_state == STATE_DRIVING_BACK) {
-			while(1){
+		if (HAL_GetTick() - stopTime - turn_around_time >= diffTime && robot_state == STATE_DRIVING_BACK) {
 				stop();
-			}
+				BREAKLIGHTS(GPIO_PIN_SET);
+				for (uint32_t start_tick = HAL_GetTick(); (HAL_GetTick() - start_tick) < 1000;) {}
+				BREAKLIGHTS(GPIO_PIN_SET);
+				while(1){}
 		}
 
 
@@ -429,7 +434,7 @@ int main(void)
 		  {
 		 	 // default drive forward that stops when 2ft from object sets break lights
 		    case STATE_DRIVING_FORWARD:
-		        if (readaltra() <= 60.0 && servo_state == 1 && HAL_GetTick() - servo_millis >= 300){
+		        if (readaltra() <= stop_distance && servo_state == 1 && HAL_GetTick() - servo_millis >= 300){
 		        	print(" I'm Braking!\r\n");
 					BREAKLIGHTS(GPIO_PIN_SET);
 					stop();
@@ -443,8 +448,8 @@ int main(void)
 		            if (servo_state == 2 && (HAL_GetTick() - servo_millis) >= 200) {
 		                float d = readaltra();
 		                const float target   = 105.0f;
-		                const float deadband = 6.0f;
-		                const float kp       = 0.020f;   // tune this
+		                const float deadband = 8.0f;
+		                const float kp       = 0.018f;   // tune this
 
 		                if (d > 15.0f && d < 250.0f) {
 		                    float error = d - target;   // + = too far, − = too close
@@ -471,8 +476,8 @@ int main(void)
 		            }
 		                const float left_default  = 55.55f;   // match set_default_motor_speed()
 						const float right_default = 50.0f;
-						left_percentage  += (left_default  - left_percentage)  * 0.02f;
-						right_percentage += (right_default - right_percentage) * 0.02f;
+						left_percentage  += (left_default  - left_percentage)  * 0.03f;
+						right_percentage += (right_default - right_percentage) * 0.03f;
 						if (servo_state == 1 && (HAL_GetTick() - servo_millis) >= 300) {
 							float front = readaltra();
 							if (front > 60.0f && front < 100.0f) {
@@ -489,13 +494,14 @@ int main(void)
 		     // state to wait 3 seconds to make sure it is wall and not random obstacle person or bad data
 		     // will go back to driving forward if it is not a wall otherwise to moves on to turn around
 		    case STATE_PAUSING_To_TURN:
-		        if (readaltra() > 60.0 && servo_state == 1){
+		        if (readaltra() > stop_distance && servo_state == 1){
 		            robot_state = STATE_DRIVING_FORWARD;           // path cleared
 		        } else if (HAL_GetTick() - motor_millis >= 3000){
 		        		stopTime = HAL_GetTick(); // stop the "timer" for how long it takes to go down the hall one way
 		        		diffTime = stopTime - startTime - 3000; // subtract startTime from stopTime to determine how long it took, subtract 3000 for time waiting.
 		            turn_around();
 		            motor_millis = HAL_GetTick();
+		            set_default_motor_speed();
 		            robot_state = STATE_STOP_TURNING;
 		        }
 
@@ -504,7 +510,7 @@ int main(void)
 
 		     // this is the turning around case that counts how long it turns around before moving forward again
 		    case STATE_STOP_TURNING:
-		        if (HAL_GetTick() - motor_millis >= 7600){
+		        if (HAL_GetTick() - motor_millis >= turn_around_time){
 		            stop();
 		            left_turn_active = 0;          // stop blinking
 					right_turn_active = 0;
@@ -514,7 +520,8 @@ int main(void)
 		        break;
 
 		    case STATE_DRIVING_BACK:
-		    	if (readaltra() <= 60.0 && servo_state == 1 && HAL_GetTick() - servo_millis >= 300){
+		    	if (readaltra() <= stop_distance && servo_state == 2 && HAL_GetTick() - servo_millis >= 300){
+		    		print(" I'm Braking! 2\r\n");
 		    		BREAKLIGHTS(GPIO_PIN_SET);
 		    		stop();
 		    		motor_millis = HAL_GetTick();
@@ -523,11 +530,11 @@ int main(void)
 		        	BREAKLIGHTS(GPIO_PIN_RESET);
 		    	    forward();
 		    	    moveServo_left_forward(); // servo control on the way back the hall
-		    	    if (servo_state == 2 && (HAL_GetTick() - servo_millis) >= 200) {
+		    	    if (servo_state == 1 && (HAL_GetTick() - servo_millis) >= 200) {
 						float d = readaltra();
 						const float target   = 105.0f;
-						const float deadband = 6.0f;
-						const float kp       = 0.016f;   // tune this
+						const float deadband = 8.0f;
+						const float kp       = 0.018f;   // tune this
 
 						if (d > 15.0f && d < 250.0f) {
 							float error = d - target;   // + = too far, − = too close
@@ -554,14 +561,14 @@ int main(void)
 					}
 						const float left_default  = 55.55f;   // match set_default_motor_speed()
 						const float right_default = 50.0f;
-						left_percentage  += (left_default  - left_percentage)  * 0.02f;
-						right_percentage += (right_default - right_percentage) * 0.02f;
+						left_percentage  += (left_default  - left_percentage)  * 0.03f;
+						right_percentage += (right_default - right_percentage) * 0.03f;
 		    	}
 		    	break;
 
 		    case STATE_PURELY_PAUSING:
 
-			if (readaltra() > 60.0 && servo_state == 1){
+			if (readaltra() > stop_distance && servo_state == 1){
 				robot_state = STATE_DRIVING_BACK;           // path cleared
 			}
 			break;
