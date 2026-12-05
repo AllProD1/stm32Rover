@@ -399,6 +399,7 @@ int main(void)
 
   startTime = HAL_GetTick(); // start the "timer" for how long it takes to go down the hall (one way)
   set_default_motor_speed();
+  HC12_Check(&HC12_U4);
   while (1)
   {
 
