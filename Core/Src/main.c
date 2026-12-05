@@ -59,10 +59,9 @@
 //uint8_t right_turn_active = 0;
 uint8_t horn = 0;
 
-uint8_t stop_distance = 72; // in cm ok
+uint8_t stop_distance = 60; // in cm ok
 
-uint32_t turn_around_time = 3600;
-
+uint8_t turn_around_time = 3600;
 
 #define TRIG_PIN GPIO_PIN_15
 #define TRIG_PORT GPIOB
@@ -448,7 +447,7 @@ int main(void)
 		            if (servo_state == 2 && (HAL_GetTick() - servo_millis) >= 200) {
 		                float d = readaltra();
 		                const float target   = 105.0f;
-		                const float deadband = 8.0f;
+		                const float deadband = 9.0f;
 		                const float kp       = 0.018f;   // tune this
 
 		                if (d > 15.0f && d < 250.0f) {
@@ -520,6 +519,7 @@ int main(void)
 		        break;
 
 		    case STATE_DRIVING_BACK:
+
 		    	if (readaltra() <= stop_distance && servo_state == 2 && HAL_GetTick() - servo_millis >= 300){
 		    		print(" I'm Braking! 2\r\n");
 		    		BREAKLIGHTS(GPIO_PIN_SET);
