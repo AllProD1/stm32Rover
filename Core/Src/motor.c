@@ -20,8 +20,8 @@
 // LED VARRIBLES
 uint8_t left_turn_active = 0; // for turn signals, 0 = off, 1 = blinking
 uint8_t right_turn_active = 0;
-double right_percentage = 50.0;
-double left_percentage = 55.55;
+double right_percentage = 20; //50.0;
+double left_percentage = 20; //55.55;
 
 
 void forward(void) {

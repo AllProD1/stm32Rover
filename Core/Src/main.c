@@ -61,9 +61,9 @@
 //uint8_t right_turn_active = 0;
 uint8_t horn = 0;
 
-uint8_t stop_distance = 60; // in cm ok
+uint8_t stop_distance = 72; // in cm ok
 
-//uint8_t turn_around_time = 3600;
+uint32_t turn_around_time = 3600;
 
 #define TRIG_PIN GPIO_PIN_15
 #define TRIG_PORT GPIOB
@@ -424,6 +424,8 @@ int main(void)
 		TurnSignals();   // same 250 ms rhythm
 		Command_Proc();
 		battery_voltage_shutdown();
+
+		readaltra();
 
 
 		// logic to control movement for the project phase
