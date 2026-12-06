@@ -25,7 +25,6 @@ double left_percentage = 20; //55.55;
 
 
 void forward(void) {
-		print("L: %.1f  R: %.1f\r\n", left_percentage, right_percentage);
 
 
 		// Right, forwards
