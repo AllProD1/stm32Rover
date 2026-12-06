@@ -50,8 +50,6 @@ void BREAKLIGHTS(GPIO_PinState state) {
         * Output
         * EVENT_OUT
         * EXTI
-     PC12   ------> UART5_TX
-     PD2   ------> UART5_RX
 */
 void MX_GPIO_Init(void)
 {
@@ -69,11 +67,13 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOA, HEARTBEAT_LED_Pin|L298N_IN2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, L298N_IN3_Pin|R_TAILLIGHT_Pin|L_TAILLIGHT_Pin|HEADLIGHT_Pin
-                          |HC12_SET_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, L298N_IN3_Pin|R_TAILLIGHT_Pin|L_TAILLIGHT_Pin|HEADLIGHT_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, L298N_IN4_Pin|GPIO_PIN_15|L298N_IN1_Pin|HORN_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(HC12_SET_GPIO_Port, HC12_SET_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
@@ -109,22 +109,6 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : HC12_RX_Pin */
-  GPIO_InitStruct.Pin = HC12_RX_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-  GPIO_InitStruct.Alternate = GPIO_AF8_UART5;
-  HAL_GPIO_Init(HC12_RX_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : HC12_TX_Pin */
-  GPIO_InitStruct.Pin = HC12_TX_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-  GPIO_InitStruct.Alternate = GPIO_AF8_UART5;
-  HAL_GPIO_Init(HC12_TX_GPIO_Port, &GPIO_InitStruct);
 
 }
 

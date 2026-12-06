@@ -26,8 +26,8 @@ uint8_t HC12_init(HC12_t *hc12, UartRing_t *huart_ctx, GPIO_TypeDef *GP_port, ui
 void HC12_Proc(HC12_t *hc12)
 {
 	static uint32_t t_ping = 0;
-//	char response[64];
-//	uint8_t resp;
+	char response[64];
+	uint8_t resp;
 
 	/* initialize t_ping on first pass */
 	if (t_ping == 0) {

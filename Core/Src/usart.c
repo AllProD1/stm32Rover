@@ -16,6 +16,7 @@
   *
   ******************************************************************************
   */
+#include "usart_ringbuffer.h"
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "usart.h"
@@ -33,8 +34,8 @@
 #define TRUE  1
 #define FALSE 0
 
-uint8_t sTemp[250];  // used in the macro print
-uint16_t L_stemp;
+//uint8_t sTemp[250];  // used in the macro print
+//uint16_t L_stemp;
 
 uint8_t uart2_rx[U2_RX_BUF_SIZE];
 uint8_t uart2_tx[U2_TX_BUF_SIZE];
@@ -48,8 +49,37 @@ uint8_t U2_Cmd_Rdy;
 
 /* USER CODE END 0 */
 
+UART_HandleTypeDef huart5;
 UART_HandleTypeDef huart2;
 
+/* UART5 init function */
+void MX_UART5_Init(void)
+{
+
+  /* USER CODE BEGIN UART5_Init 0 */
+
+  /* USER CODE END UART5_Init 0 */
+
+  /* USER CODE BEGIN UART5_Init 1 */
+
+  /* USER CODE END UART5_Init 1 */
+  huart5.Instance = UART5;
+  huart5.Init.BaudRate = 9600;
+  huart5.Init.WordLength = UART_WORDLENGTH_8B;
+  huart5.Init.StopBits = UART_STOPBITS_1;
+  huart5.Init.Parity = UART_PARITY_NONE;
+  huart5.Init.Mode = UART_MODE_TX_RX;
+  huart5.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart5.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart5) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN UART5_Init 2 */
+
+  /* USER CODE END UART5_Init 2 */
+
+}
 /* USART2 init function */
 
 void MX_USART2_UART_Init(void)
@@ -92,7 +122,42 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
 {
 
   GPIO_InitTypeDef GPIO_InitStruct = {0};
-  if(uartHandle->Instance==USART2)
+  if(uartHandle->Instance==UART5)
+  {
+  /* USER CODE BEGIN UART5_MspInit 0 */
+
+  /* USER CODE END UART5_MspInit 0 */
+    /* UART5 clock enable */
+    __HAL_RCC_UART5_CLK_ENABLE();
+
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    __HAL_RCC_GPIOD_CLK_ENABLE();
+    /**UART5 GPIO Configuration
+    PC12     ------> UART5_TX
+    PD2     ------> UART5_RX
+    */
+    GPIO_InitStruct.Pin = HC12_RX_Pin;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF8_UART5;
+    HAL_GPIO_Init(HC12_RX_GPIO_Port, &GPIO_InitStruct);
+
+    GPIO_InitStruct.Pin = HC12_TX_Pin;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF8_UART5;
+    HAL_GPIO_Init(HC12_TX_GPIO_Port, &GPIO_InitStruct);
+
+    /* UART5 interrupt Init */
+    HAL_NVIC_SetPriority(UART5_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(UART5_IRQn);
+  /* USER CODE BEGIN UART5_MspInit 1 */
+
+  /* USER CODE END UART5_MspInit 1 */
+  }
+  else if(uartHandle->Instance==USART2)
   {
   /* USER CODE BEGIN USART2_MspInit 0 */
 
@@ -124,7 +189,29 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
 void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 {
 
-  if(uartHandle->Instance==USART2)
+  if(uartHandle->Instance==UART5)
+  {
+  /* USER CODE BEGIN UART5_MspDeInit 0 */
+
+  /* USER CODE END UART5_MspDeInit 0 */
+    /* Peripheral clock disable */
+    __HAL_RCC_UART5_CLK_DISABLE();
+
+    /**UART5 GPIO Configuration
+    PC12     ------> UART5_TX
+    PD2     ------> UART5_RX
+    */
+    HAL_GPIO_DeInit(HC12_RX_GPIO_Port, HC12_RX_Pin);
+
+    HAL_GPIO_DeInit(HC12_TX_GPIO_Port, HC12_TX_Pin);
+
+    /* UART5 interrupt Deinit */
+    HAL_NVIC_DisableIRQ(UART5_IRQn);
+  /* USER CODE BEGIN UART5_MspDeInit 1 */
+
+  /* USER CODE END UART5_MspDeInit 1 */
+  }
+  else if(uartHandle->Instance==USART2)
   {
   /* USER CODE BEGIN USART2_MspDeInit 0 */
 
@@ -147,17 +234,17 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 }
 
 /* USER CODE BEGIN 1 */
-void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
-	if (huart->Instance == USART2) {
-		if (uart2_tx_in != uart2_tx_out) {
-			HAL_UART_Transmit_IT(&huart2, &uart2_tx[uart2_tx_out],
-					TX_IT_BUFFER_SIZE);
-			if (++uart2_tx_out >= U2_TX_BUF_SIZE) {
-				uart2_tx_out = 0;
-			}
-		}
-	}
-}
+//void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
+//	if (huart->Instance == USART2) {
+//		if (uart2_tx_in != uart2_tx_out) {
+//			HAL_UART_Transmit_IT(&huart2, &uart2_tx[uart2_tx_out],
+//					TX_IT_BUFFER_SIZE);
+//			if (++uart2_tx_out >= U2_TX_BUF_SIZE) {
+//				uart2_tx_out = 0;
+//			}
+//		}
+//	}
+//}
 
 #if 1
 void USART2_write_nonblocking(uint8_t *c, uint16_t L_c) {
@@ -180,15 +267,15 @@ void USART2_write_nonblocking(uint8_t *c, uint16_t L_c) {
 }
 #endif
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
-	if (huart->Instance == USART2) {
-		U2_Cmd_Rdy = (uart2_rx[uart2_rx_in] == 0x0D);
-		if (++uart2_rx_in >= U2_RX_BUF_SIZE) {
-			uart2_rx_in = 0;
-		}
-		HAL_UART_Receive_IT(&huart2, &uart2_rx[uart2_rx_in], RX_IT_BUFFER_SIZE);
-	}
-}
+//void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+//	if (huart->Instance == USART2) {
+//		U2_Cmd_Rdy = (uart2_rx[uart2_rx_in] == 0x0D);
+//		if (++uart2_rx_in >= U2_RX_BUF_SIZE) {
+//			uart2_rx_in = 0;
+//		}
+//		HAL_UART_Receive_IT(&huart2, &uart2_rx[uart2_rx_in], RX_IT_BUFFER_SIZE);
+//	}
+//}
 
 uint8_t Get_U2_Cmd(uint8_t *cmd) {
 	uint16_t i = 0;

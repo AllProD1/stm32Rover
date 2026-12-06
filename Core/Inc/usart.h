@@ -34,17 +34,20 @@ extern "C" {
 #include <string.h>
 /* USER CODE END Includes */
 
+extern UART_HandleTypeDef huart5;
+
 extern UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN Private defines */
 #define U2_CMD_SIZE 50
 
-#define print(format, ...) L_stemp = sprintf((char *)sTemp,format, ##__VA_ARGS__); USART2_write_nonblocking(sTemp,strlen((char *)sTemp));
-extern uint8_t sTemp[250];  // used in the macro print
-extern uint16_t L_stemp;
+//#define print(format, ...) L_stemp = sprintf((char *)sTemp,format, ##__VA_ARGS__); USART2_write_nonblocking(sTemp,strlen((char *)sTemp));
+//extern uint8_t sTemp[250];  // used in the macro print
+//extern uint16_t L_stemp;
 
 /* USER CODE END Private defines */
 
+void MX_UART5_Init(void);
 void MX_USART2_UART_Init(void);
 
 /* USER CODE BEGIN Prototypes */
