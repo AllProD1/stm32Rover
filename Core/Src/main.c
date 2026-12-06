@@ -59,11 +59,7 @@
 //uint8_t right_turn_active = 0;
 uint8_t horn = 0;
 
-<<<<<<< HEAD
 uint8_t stop_distance = 72; // in cm ok
-=======
-uint8_t stop_distance = 60; // in cm ok
->>>>>>> branch 'master' of https://github.com/AllProD1/stm32Rover.git
 
 uint32_t turn_around_time = 3600;
 
@@ -162,20 +158,17 @@ float readaltra(void){
 
 	Distance = (Value2-Value1)* 0.034/2;
 
-
-
-
 	snprintf(buffer, sizeof(buffer), "%d", Distance);
 	char out[16];
 	snprintf(out, sizeof(out), " %s\r\n", buffer);
-	HAL_Delay(50);
-	print("%s", out);
+//	HAL_Delay(50);
+//	print("%s", out);
 
-	HD44780_Clear();
-	HD44780_SetCursor(0,0);
-	HD44780_PrintStr(buffer);
-	HAL_Delay(50);
-	__enable_irq();
+//	HD44780_Clear();
+//	HD44780_SetCursor(0,0);
+//	HD44780_PrintStr(buffer);
+//	HAL_Delay(50);
+//	__enable_irq();
 	return Distance;
 }
 
@@ -196,11 +189,7 @@ void moveServo_right_forward(void){
 		servo_millis = HAL_GetTick(); //Reset Back to 0
 		servo_state = 2;
 	}
-<<<<<<< HEAD
-	else if (HAL_GetTick() - servo_millis >= 800 && servo_state == 2){
-=======
 	else if (HAL_GetTick() - servo_millis >= 1200 && servo_state == 2){
->>>>>>> branch 'master' of https://github.com/AllProD1/stm32Rover.git
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);   // ~90°
 		servo_millis = HAL_GetTick();
 		servo_state = 1;
@@ -221,20 +210,12 @@ void moveServo_left_forward(void){
 	}
 else if (HAL_GetTick() - servo_millis >= 500 && servo_state == 1){
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 2500);   // ~180°
-<<<<<<< HEAD
-//		servo_millis = HAL_GetTick(); //Reset Back to 0
-=======
 		servo_millis = HAL_GetTick(); //Reset Back to 0
->>>>>>> branch 'master' of https://github.com/AllProD1/stm32Rover.git
 //		servo_state = 2;
 	}
 	else if (HAL_GetTick() - servo_millis >= 1200 && servo_state == 2){
 		__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);   // ~90°
-<<<<<<< HEAD
-		servo_millis = HAL_GetTick(); //Reset Back to 0
-=======
 //		servo_millis = HAL_GetTick(); //Reset Back to 0
->>>>>>> branch 'master' of https://github.com/AllProD1/stm32Rover.git
 //		servo_state = 1;
 	}
 }
@@ -416,9 +397,6 @@ int main(void)
   HAL_Delay(200);
 
 
-
-  __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);
-
   startTime = HAL_GetTick(); // start the "timer" for how long it takes to go down the hall (one way)
   set_default_motor_speed();
   HC12_Check(&HC12_U4);
@@ -440,7 +418,6 @@ int main(void)
 
 
 		// This should stop the rover on the way back. Subtracting 7200 for the time it takes to turn around.
-<<<<<<< HEAD
 //		if (HAL_GetTick() - stopTime - turn_around_time >= diffTime && robot_state == STATE_DRIVING_BACK) {
 //				stop();
 //				BREAKLIGHTS(GPIO_PIN_SET);
@@ -597,166 +574,6 @@ int main(void)
 //			}
 //			break;
 //		    }
-=======
-		if (HAL_GetTick() - stopTime - turn_around_time >= diffTime && robot_state == STATE_DRIVING_BACK) {
-				stop();
-				BREAKLIGHTS(GPIO_PIN_SET);
-				for (uint32_t start_tick = HAL_GetTick(); (HAL_GetTick() - start_tick) < 1000;) {}
-				BREAKLIGHTS(GPIO_PIN_SET);
-				while(1){}
-		}
-
-
-		// THIS SWITCH BELOW IS HUGE should help us going forward
-		// Lachlan you should be able to set up your own cases that will correct it left vs. right
-		// I also think the timer here may help us remember where we started I am not sure though
-
-		// switch loop to control the conditions for driving the robot
-		 switch (robot_state)
-		  {
-		 	 // default drive forward that stops when 2ft from object sets break lights
-		    case STATE_DRIVING_FORWARD:
-		        if (readaltra() <= stop_distance && servo_state == 1 && HAL_GetTick() - servo_millis >= 300){
-		        	print(" I'm Braking!\r\n");
-					BREAKLIGHTS(GPIO_PIN_SET);
-					stop();
-					motor_millis = HAL_GetTick();
-					robot_state = STATE_PAUSING_To_TURN;
-		        } else {
-		            BREAKLIGHTS(GPIO_PIN_RESET);
-		            forward();
-		            moveServo_right_forward(); // servo control on the way down the hall
-
-		            if (servo_state == 2 && (HAL_GetTick() - servo_millis) >= 200) {
-		                float d = readaltra();
-		                const float target   = 105.0f;
-		                const float deadband = 9.0f;
-		                const float kp       = 0.018f;   // tune this
-
-		                if (d > 15.0f && d < 250.0f) {
-		                    float error = d - target;   // + = too far, − = too close
-
-		                    if (error > deadband || error < -deadband) {
-		                        // correction grows with how far off you are
-		                        float adj = kp * error;          // can be positive or negative
-		                        // limit how hard you can kick in one reading
-		                        if (adj >  1.5f) adj =  1.5f;
-		                        if (adj < -1.5f) adj = -1.5f;
-
-		                        // too far (error > 0) → speed left, slow right
-		                        // too close (error < 0) → slow left, speed right
-		                        left_percentage  += adj;
-		                        right_percentage -= adj * 0.7f;
-		                    }
-
-		                    // clamps
-		                    if (left_percentage  < 30.0f) left_percentage  = 30.0f;
-		                    if (left_percentage  > 85.0f) left_percentage  = 85.0f;
-		                    if (right_percentage < 30.0f) right_percentage = 30.0f;
-		                    if (right_percentage > 85.0f) right_percentage = 85.0f;
-		                }
-		            }
-		                const float left_default  = 55.55f;   // match set_default_motor_speed()
-						const float right_default = 50.0f;
-						left_percentage  += (left_default  - left_percentage)  * 0.03f;
-						right_percentage += (right_default - right_percentage) * 0.03f;
-						if (servo_state == 1 && (HAL_GetTick() - servo_millis) >= 300) {
-							float front = readaltra();
-							if (front > 60.0f && front < 100.0f) {
-								float scale = (front - 60.0f) / 60.0f;  // 1.0 at 120 cm → 0 at 60 cm
-								if (scale < 0.4f) scale = 0.4f;
-								left_percentage  = 55.55f * scale;
-								right_percentage = 50.0f  * scale;
-							}
-						}
-		        }
-
-		        break;
-
-		     // state to wait 3 seconds to make sure it is wall and not random obstacle person or bad data
-		     // will go back to driving forward if it is not a wall otherwise to moves on to turn around
-		    case STATE_PAUSING_To_TURN:
-		        if (readaltra() > stop_distance && servo_state == 1){
-		            robot_state = STATE_DRIVING_FORWARD;           // path cleared
-		        } else if (HAL_GetTick() - motor_millis >= 3000){
-		        		stopTime = HAL_GetTick(); // stop the "timer" for how long it takes to go down the hall one way
-		        		diffTime = stopTime - startTime - 3000; // subtract startTime from stopTime to determine how long it took, subtract 3000 for time waiting.
-		            turn_around();
-		            motor_millis = HAL_GetTick();
-		            set_default_motor_speed();
-		            robot_state = STATE_STOP_TURNING;
-		        }
-
-		        break;
-
-
-		     // this is the turning around case that counts how long it turns around before moving forward again
-		    case STATE_STOP_TURNING:
-		        if (HAL_GetTick() - motor_millis >= turn_around_time){
-		            stop();
-		            left_turn_active = 0;          // stop blinking
-					right_turn_active = 0;
-		            BREAKLIGHTS(GPIO_PIN_RESET);
-		            robot_state = STATE_DRIVING_BACK;
-		        }
-		        break;
-
-		    case STATE_DRIVING_BACK:
-
-		    	if (readaltra() <= stop_distance && servo_state == 2 && HAL_GetTick() - servo_millis >= 300){
-		    		print(" I'm Braking! 2\r\n");
-		    		BREAKLIGHTS(GPIO_PIN_SET);
-		    		stop();
-		    		motor_millis = HAL_GetTick();
-		    		robot_state = STATE_PURELY_PAUSING;
-		        } else {
-		        	BREAKLIGHTS(GPIO_PIN_RESET);
-		    	    forward();
-		    	    moveServo_left_forward(); // servo control on the way back the hall
-		    	    if (servo_state == 1 && (HAL_GetTick() - servo_millis) >= 200) {
-						float d = readaltra();
-						const float target   = 105.0f;
-						const float deadband = 8.0f;
-						const float kp       = 0.018f;   // tune this
-
-						if (d > 15.0f && d < 250.0f) {
-							float error = d - target;   // + = too far, − = too close
-
-							if (error > deadband || error < -deadband) {
-								// correction grows with how far off you are
-								float adj = kp * error;          // can be positive or negative
-								// limit how hard you can kick in one reading
-								if (adj >  1.5f) adj =  1.5f;
-								if (adj < -1.5f) adj = -1.5f;
-
-								// too far (error < 0)
-								// too close (error > 0)
-								left_percentage  -= adj;
-								right_percentage += adj * 0.7f;
-							}
-
-							// clamps
-							if (left_percentage  < 30.0f) left_percentage  = 30.0f;
-							if (left_percentage  > 85.0f) left_percentage  = 85.0f;
-							if (right_percentage < 30.0f) right_percentage = 30.0f;
-							if (right_percentage > 85.0f) right_percentage = 85.0f;
-						}
-					}
-						const float left_default  = 55.55f;   // match set_default_motor_speed()
-						const float right_default = 50.0f;
-						left_percentage  += (left_default  - left_percentage)  * 0.03f;
-						right_percentage += (right_default - right_percentage) * 0.03f;
-		    	}
-		    	break;
-
-		    case STATE_PURELY_PAUSING:
-
-			if (readaltra() > stop_distance && servo_state == 1){
-				robot_state = STATE_DRIVING_BACK;           // path cleared
-			}
-			break;
-		    }
->>>>>>> branch 'master' of https://github.com/AllProD1/stm32Rover.git
 
 
 
