@@ -88,11 +88,16 @@ double joystick_percents[2] = {0,0};
 
 // enum for the robot movement state machines
 typedef enum {
+	//TODO delete these? I dont think we will need any except for driving forward.
     STATE_DRIVING_FORWARD,
 	STATE_PAUSING_To_TURN,
 	STATE_STOP_TURNING,
 	STATE_DRIVING_BACK,
-	STATE_PURELY_PAUSING
+	STATE_PURELY_PAUSING,
+
+	STATE_REVERSE,
+	STATE_TURN_LEFT,
+	STATE_TURN_RIGHT
 } RobotState;
 
 RobotState robot_state = STATE_DRIVING_FORWARD; // start the state machine in driving forwards
@@ -108,39 +113,6 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
-// LED CODE WE HAD ISSUES WITH THIS DURING TESTING THE BRAKE LIGHTS
-// COMMENTING IT OUT FIXED THE ISSUES SHOULD CONSIDER REMOVING IT SOON
-
-//void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-//	if (htim->Instance == TIM4) {
-//	if (left_turn_active) {
-//	HAL_GPIO_TogglePin(L_TAILLIGHT_GPIO_Port, L_TAILLIGHT_Pin);
-//	}
-//	else {
-//	// Make sure the light is forced off when not turning
-//	// HAL_GPIO_WritePin(L_TAILLIGHT_GPIO_Port, L_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//		HAL_GPIO_WritePin(L_TAILLIGHT_GPIO_Port, L_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//	}
-//	if (right_turn_active) {
-//	HAL_GPIO_TogglePin(R_TAILLIGHT_GPIO_Port, R_TAILLIGHT_Pin);
-//	}
-//	else {
-//	// HAL_GPIO_WritePin(R_TAILLIGHT_GPIO_Port, R_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//		HAL_GPIO_WritePin(R_TAILLIGHT_GPIO_Port, R_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//	}
-//
-//	// horn
-//	if (horn) {
-//	HAL_GPIO_TogglePin(HORN_GPIO_Port, HORN_Pin);
-//	} else {
-//	// HAL_GPIO_WritePin(HORN_GPIO_Port, HORN_Pin, GPIO_PIN_RESET);
-//		HAL_GPIO_WritePin(HORN_GPIO_Port, HORN_Pin, GPIO_PIN_RESET);
-//				}
-//	}
-//}
-
-
 
 
 
