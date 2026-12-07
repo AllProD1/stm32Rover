@@ -16,5 +16,7 @@ extern uint8_t right_turn_active;
 extern double left_percentage;
 extern double right_percentage;
 void set_motor_speed(double percents[]);
+void turn_right(void);
+void turn_left(void);
 
 #endif /* __MOTOR_H */

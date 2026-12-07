@@ -295,7 +295,7 @@ static double joystick_to_percent(uint32_t pos){
     return ((double)pos - 512.0) / 511.0 * 100.0;
 }
 
-void process_joystick_angle(void){ // TODO will return negative values, simply set those to reverse?
+void process_joystick_angle(void){ // TODO will return negative values, simply set those to reverse using an if statement or switch?
     joystick_percents[0] = joystick_to_percent(x_pos);
     joystick_percents[1] = joystick_to_percent(y_pos);
 }
