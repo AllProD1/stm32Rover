@@ -109,3 +109,8 @@ void set_default_motor_speed(void){
 	left_percentage = 55.55;
 }
 
+void set_motor_speed(double percents[]){
+	right_percentage = percents[0];
+	left_percentage = percents[1]; // TODO do we want to add 5 or so like set_default_motor_speed?
+}
+

@@ -82,6 +82,10 @@ uint32_t startTime = 0;
 uint32_t stopTime = 0;
 uint32_t diffTime = 0;
 
+uint16_t x_pos = 0, y_pos = 0; // for joystick
+//double x_percent = 0, y_percent = 0;
+double joystick_percents[2] = {0,0};
+
 // enum for the robot movement state machines
 typedef enum {
     STATE_DRIVING_FORWARD,
@@ -274,6 +278,26 @@ void TurnSignals(void) { //Credit goes to grok.
         // neither turning — leave pins alone so BREAKLIGHTS() can own them
         // (or force off if you prefer)
     }
+}
+
+
+
+void set_default_servo_angle(void){
+	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);   // ~90°
+}
+
+uint32_t get_servo_angle(void){
+	return __HAL_TIM_GET_COMPARE(&htim2, TIM_CHANNEL_2);
+}
+
+static double joystick_to_percent(uint32_t pos){
+    // 0 -> -100, 512 -> 0, 1023 -> +100
+    return ((double)pos - 512.0) / 511.0 * 100.0;
+}
+
+void process_joystick_angle(void){ // TODO will return negative values, simply set those to reverse?
+    joystick_percents[0] = joystick_to_percent(x_pos);
+    joystick_percents[1] = joystick_to_percent(y_pos);
 }
 
 
