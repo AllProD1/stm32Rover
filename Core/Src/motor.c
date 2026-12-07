@@ -118,6 +118,7 @@ void turn_right(void){
 }
 
 
+
 //TURN AROUND IN A 180
 void turn_around(void){
 
@@ -144,7 +145,13 @@ void set_default_motor_speed(void){
 }
 
 void set_motor_speed(double percents[]){
+	if(percents[0] < 0.0){
+		percents[0] *= -1.0;
+	}
+	if(percents[1] < 0.0){
+		percents[1] *= -1.0;
+	}
 	right_percentage = percents[1];
-	left_percentage = percents[1]; // TODO do we want to add 5 or so like set_default_motor_speed?
+	left_percentage = percents[1];
 }
 
