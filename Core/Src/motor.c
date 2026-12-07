@@ -101,7 +101,7 @@ void turn_left(void){
 }
 
 void turn_right(void){
-	// TODO Check the L298N values, i somehow mess this up everytime
+
 	// Right, backwards
 			double R_Speed = (right_percentage/100.0)*(4000);
 			HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
@@ -144,7 +144,7 @@ void set_default_motor_speed(void){
 }
 
 void set_motor_speed(double percents[]){
-	right_percentage = percents[0];
-	left_percentage = percents[0]; // TODO do we want to add 5 or so like set_default_motor_speed?
+	right_percentage = percents[1];
+	left_percentage = percents[1]; // TODO do we want to add 5 or so like set_default_motor_speed?
 }
 

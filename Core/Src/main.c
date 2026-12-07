@@ -97,7 +97,8 @@ typedef enum {
 
 	STATE_REVERSE,
 	STATE_TURN_LEFT,
-	STATE_TURN_RIGHT
+	STATE_TURN_RIGHT,
+	STATE_STOP_INPUT
 } RobotState;
 
 RobotState robot_state = STATE_DRIVING_FORWARD; // start the state machine in driving forwards
@@ -440,6 +441,20 @@ int main(void)
 		HC12_Proc(&HC12_U5);
 
 
+
+
+		switch (robot_state){
+			case STATE_DRIVING_FORWARD:
+				break;
+			case STATE_REVERSE:
+				break;
+			case STATE_TURN_LEFT:
+				break;
+			case STATE_TURN_RIGHT:
+				break;
+			case STATE_STOP_INPUT:
+				break;
+		}
 
 
 		// THIS SWITCH BELOW IS HUGE should help us going forward
