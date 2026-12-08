@@ -290,9 +290,17 @@ void process_joystick_angle(void){ // TODO will return negative values, simply s
 }
 
 void parseWilma(const char *msg) {
-	int btn_temp = 0;
-	sscanf(msg, "%hu,%hu,%d", &x_pos, &y_pos, &btn_temp);
-	button_pressed = (btn_temp !=0);
+	//edited so that if string received is malformed or not specifically 3 items, it will fail.
+	//What is why the microcontroller would occasionally twitch. When it got a malformed packet.
+    unsigned short x, y;
+    int btn = 0;
+
+    if (sscanf(msg, "%hu,%hu,%d", &x, &y, &btn) == 3) {
+        x_pos = x;
+        y_pos = y;
+        button_pressed = (btn != 0);
+    }
+    // else: ignore the line, keep previous good values
 }
 
 
@@ -464,7 +472,8 @@ int main(void)
 		    snprintf(msg, sizeof(msg), "%d.%03d,%ld,%d",
 		             millivolts / 1000, millivolts % 1000,
 		             (long)Distance,
-		             (int)(get_servo_angle()/1500*90)); //This returns it as an angle
+		             (int)(get_servo_angle()*90/1500)); //This returns it as an angle
+		    //Updated so that 90 is before get_servo_angle. Otherwise it would just divide to 0 which is not what we want.
 
 		    HC12_SendLine(&HC12_U5, msg);
 //		    print("TX: [%s]\r\n", msg);
@@ -495,6 +504,7 @@ int main(void)
 				break;
 			case STATE_STOP_INPUT:
 				// Not sure how we will detect the button press from wilma
+				stop(); //Added stop function.
 				if(button_pressed == false){
 					robot_state = STATE_DRIVING_FORWARD;
 				}
