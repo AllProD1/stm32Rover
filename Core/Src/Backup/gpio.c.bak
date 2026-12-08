@@ -67,11 +67,13 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOA, HEARTBEAT_LED_Pin|L298N_IN2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, L298N_IN3_Pin|R_TAILLIGHT_Pin|L_TAILLIGHT_Pin|HEADLIGHT_Pin
-                          |HC12_SET_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, L298N_IN3_Pin|R_TAILLIGHT_Pin|L_TAILLIGHT_Pin|HEADLIGHT_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, L298N_IN4_Pin|GPIO_PIN_15|L298N_IN1_Pin|HORN_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(HC12_SET_GPIO_Port, HC12_SET_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;

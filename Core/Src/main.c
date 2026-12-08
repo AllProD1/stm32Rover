@@ -212,9 +212,9 @@ void battery_voltage_shutdown(void){
 			HAL_TIM_PWM_Stop(&htim3, TIM_CHANNEL_1);
 			HAL_TIM_PWM_Stop(&htim3, TIM_CHANNEL_2);
 			int millivolts = (int)(voltage * 1000.0f + 0.5f);
-						int volts = millivolts / 1000;
-						int frac = millivolts % 1000;
-						print(" %d.%03d\r\n", volts, frac);
+			int volts = millivolts / 1000;
+			int frac = millivolts % 1000;
+			print(" %d.%03d\r\n", volts, frac);
 
 			// Pls Turn off lights.
 			while (1==1){
@@ -411,34 +411,51 @@ int main(void)
   {
 
  // tasks that are always running
-	  char line[64];
-	  uint16_t len = UART_GetLine(&huart5_ctx, (uint8_t *)line, sizeof(line));
-	  if (len > 0) {
-	      print("RX: [%s]\r\n", line);
-	  }
-
 		HeartBeat();
 		TurnSignals();   // same 250 ms rhythm
 		Command_Proc();
 		battery_voltage_shutdown();
-
 		readaltra();
 
 
-		// logic to control movement for the project phase
-
-
-
-		// This should stop the rover on the way back. Subtracting 7200 for the time it takes to turn around.
-//		if (HAL_GetTick() - stopTime - turn_around_time >= diffTime && robot_state == STATE_DRIVING_BACK) {
-//				stop();
-//				BREAKLIGHTS(GPIO_PIN_SET);
-//				for (uint32_t start_tick = HAL_GetTick(); (HAL_GetTick() - start_tick) < 1000;) {}
-//				BREAKLIGHTS(GPIO_PIN_SET);
-//				while(1){}
-//		}
-
 		HC12_Proc(&HC12_U5);
+//		int millivolts = (int)(getBatteryVoltage() * 1000.0f + 0.5f);
+//
+//		char msg[32];
+//		snprintf(msg, sizeof(msg), "%d.%03d,%ld,%d", millivolts/1000,millivolts%1000, readaltra(), get_servo_angle());
+//		HC12_SendLine(&HC12_U5, msg);
+//		print("TX: [%s]\r\n",msg);
+//		char line[64];
+//		uint16_t len = HC12_WaitForResp(&HC12_U5,line,sizeof(line));
+//		if (len > 0) {
+//			print("RX: [%s]\r\n", line);
+//		}
+		//rn, what was Ben working on. Motor stuff.
+		//Antyhing with the button.
+		static uint32_t t_tx = 0;
+		const uint32_t TX_INTERVAL_MS = 200;   // 5 Hz — change to 500, 1000, etc.
+
+		if (HAL_GetTick() - t_tx >= TX_INTERVAL_MS) {
+		    t_tx = HAL_GetTick();
+
+		    int millivolts = (int)(getBatteryVoltage() * 1000.0f + 0.5f);
+		    char msg[32];
+		    snprintf(msg, sizeof(msg), "%d.%03d,%ld,%d",
+		             millivolts / 1000, millivolts % 1000,
+		             (long)Distance,
+		             (int)(get_servo_angle()/500*90)); //This returns it as an angle
+
+		    HC12_SendLine(&HC12_U5, msg);
+//		    print("TX: [%s]\r\n", msg);
+		}
+		// receive — runs every loop iteration
+		char line[64];
+		uint16_t len = UART_GetLine(&huart5_ctx, (uint8_t *)line, sizeof(line));
+		if (len > 0) {
+		    print("RX: [%s]\r\n", line);
+		    // parse / act on the command here
+		}
+
 
 
 
@@ -455,7 +472,6 @@ int main(void)
 			case STATE_STOP_INPUT:
 				break;
 		}
-
 
 		// THIS SWITCH BELOW IS HUGE should help us going forward
 		// Lachlan you should be able to set up your own cases that will correct it left vs. right
