@@ -267,21 +267,22 @@ uint32_t get_servo_angle(void){
 }
 
 static double joystick_to_percent(uint32_t pos){
-    // 0 -> -100, 512 -> 0, 1023 -> +100
-    return ((double)pos - 2048.0) / 2047.0 * 100.0;
+    // 0 -> 100, 2048 -> 0, 4096 -> -100
+    return ((double)pos - 2048.0) / 2048.0 * -100.0;
 }
 
 void process_joystick_angle(void){ // TODO will return negative values, simply set those to reverse using an if statement or switch?
     joystick_percents[0] = joystick_to_percent(x_pos);
     joystick_percents[1] = joystick_to_percent(y_pos);
     set_motor_speed(joystick_percents);
-    if (joystick_percents[1] < 0.0){
-    		reverse = false;
-    		robot_state = STATE_DRIVING_FORWARD;
-    } else {
-    		reverse = true;
-    		robot_state = STATE_REVERSE;
-    }
+
+//    if (joystick_percents[1] < 0.0){
+//    		reverse = false;
+//    		robot_state = STATE_DRIVING_FORWARD;
+//    } else {
+//    		reverse = true;
+//    		robot_state = STATE_REVERSE;
+//    }
 }
 
 
@@ -454,64 +455,18 @@ int main(void)
 
 		switch (robot_state){
 			case STATE_DRIVING_FORWARD:
-
-				forward();
-				if(joystick_percents[1] >= -10.0 && joystick_percents[1] <= 10.0){
-					robot_state = STATE_STOP_MOVING;
-				} else if (joystick_percents[1] >= 10.0) {
-					robot_state = STATE_REVERSE;
+				drive();
+				if(button_pressed){
+					robot_state = STATE_STOP_INPUT;
 				}
-				if (joystick_percents[0] <= -30.0){
-					// turn left
-					robot_state = STATE_TURN_LEFT;
-				} else if (joystick_percents[0] >= 30.0){
-					//turn right
-					robot_state = STATE_TURN_RIGHT;
-				}
-				break;
-			case STATE_REVERSE:
-
-				backward();
-				if(joystick_percents[1] > -10.0 && joystick_percents[1] <= 10.0){
-					robot_state = STATE_STOP_MOVING;
-				} else if (joystick_percents[1] <= -10.0) {
-					robot_state = STATE_DRIVING_FORWARD;
-				}
-				if (joystick_percents[0] <= -30.0){
-					// turn left
-					robot_state = STATE_TURN_LEFT;
-				} else if (joystick_percents[0] >= 30.0){
-					//turn right
-					robot_state = STATE_TURN_RIGHT;
-				}
-
-				break;
-			case STATE_TURN_LEFT:
-
-				turn_left();
-				if (joystick_percents[0] >= -30.0 && joystick_percents[0] <= 30.0){
-					robot_state = STATE_STOP_MOVING;
-				}
-				break;
-			case STATE_TURN_RIGHT:
-
-				turn_right();
-				if (joystick_percents[0] >= -30.0 && joystick_percents[0] <= 30.0){
-					robot_state = STATE_STOP_MOVING;
-				}
-				break;
-			case STATE_STOP_MOVING:
-				if(joystick_percents[1] <= -10.0){
-					robot_state = STATE_DRIVING_FORWARD;
-				} else if(joystick_percents[1] >= 10.0){
-					robot_state = STATE_REVERSE;
-				}
-				break;
 			case STATE_STOP_INPUT:
 				// Not sure how we will detect the button press from wilma
-
+				if(button_pressed == false){
+					robot_state = STATE_DRIVING_FORWARD;
+				}
 				break;
 		}
+
 
 
 		// THIS SWITCH BELOW IS HUGE should help us going forward

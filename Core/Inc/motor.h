@@ -18,6 +18,7 @@ extern double right_percentage;
 void set_motor_speed(double percents[]);
 void turn_right(void);
 void turn_left(void);
+void drive(void);
 
 
 #endif /* __MOTOR_H */
