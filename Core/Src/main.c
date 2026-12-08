@@ -290,16 +290,9 @@ void process_joystick_angle(void){ // TODO will return negative values, simply s
 }
 
 void parseWilma(const char *msg) {
-	sscanf(msg, "%9[^,],%9[^,],%9s", x_char, y_char, button_char);
-//	sscanf(&x_char, "%d", &x_pos);
-//	sscanf(&y_char, "%d", &y_pos);
-//	sscanf(&button_char, "%d", &button_pressed);
-//	x_pos = atoi(x_char);
-//	y_pos = atoi(y_char);
-//	button_pressed = atoi(button_char);
-	x_pos = x_char - '0';
-	y_pos = y_char - '0';
-	button_pressed = button_char - '0';
+	int btn_temp = 0;
+	sscanf(msg, "%hu,%hu,%d", &x_pos, &y_pos, &btn_temp);
+	button_pressed = (btn_temp !=0);
 }
 
 
@@ -486,15 +479,19 @@ int main(void)
 		}
 
 
-
+		// print("x %d y %d \r\n",x_pos,y_pos);
 
 
 		switch (robot_state){
 			case STATE_DRIVING_FORWARD:
 				process_joystick_angle();
 				drive();
+//				right_percentage = 60;
+//				left_percentage = 60;
+//				drive();
 				if(button_pressed){
 					robot_state = STATE_STOP_INPUT;
+					break;
 				}
 			case STATE_STOP_INPUT:
 				// Not sure how we will detect the button press from wilma

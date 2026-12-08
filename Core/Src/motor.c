@@ -147,23 +147,28 @@ void set_default_motor_speed(void){
 void set_motor_speed(double percents[]){
 	int x_axis_percent = percents[0];
 	int y_axis_percent = percents[1];
+
+	right_percentage = 0;
+	left_percentage = 0;
+
+
 	if (x_axis_percent > 5){
 		right_percentage -= 0.5*x_axis_percent;
 		left_percentage += 0.5*x_axis_percent;
 	}
 	else if (x_axis_percent <= -5){
-		left_percentage -= 0.5*x_axis_percent;
-		right_percentage += 0.5*x_axis_percent;
+		left_percentage += 0.5*x_axis_percent;
+		right_percentage -= 0.5*x_axis_percent;
 	}
 
-	if (y_axis_percent > 5 && y_axis_percent <= -5){
+	if (y_axis_percent > 5 || y_axis_percent <= -5){
 		right_percentage += y_axis_percent;
 		left_percentage += y_axis_percent;
 	}
-	else {
-		right_percentage = 0;
-		left_percentage = 0;
-	}
+//	else {
+//		right_percentage = 0;
+//		left_percentage = 0;
+//	}
 
 	if(right_percentage > 100.0){
 		right_percentage = 100.0;
@@ -199,7 +204,7 @@ void drive(void){
 	}
 	if (right_percentage < 0.0){
 		// Right, backwards
-		double R_Speed = (right_percentage/100.0)*(4000);
+		double R_Speed = (-right_percentage/100.0)*(4000);
 		HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
 		TIM3->CCR1 = R_Speed;
 		HAL_GPIO_WritePin(L298N_IN1_GPIO_Port, L298N_IN1_Pin, 1);
