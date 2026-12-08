@@ -212,6 +212,7 @@ else if (HAL_GetTick() - servo_millis >= 500 && servo_state == 1){
 
 void battery_voltage_shutdown(void){
 	// bat mon shut down stuff
+			HAL_ADC_Start(&hadc1);
 			float voltage = getBatteryVoltage();
 
 
@@ -439,10 +440,11 @@ int main(void)
   while (1)
   {
 
+
  // tasks that are always running
 		HeartBeat();
 		TurnSignals();   // same 250 ms rhythm
-		Command_Proc();
+//		Command_Proc();
 		battery_voltage_shutdown();
 		readaltra();
 
@@ -483,32 +485,60 @@ int main(void)
 		uint16_t len = UART_GetLine(&huart5_ctx, (uint8_t *)line, sizeof(line));
 		if (len > 0) {
 		    print("RX: [%s]\r\n", line);
-		    // parse / act on the command here
-		    parseWilma(line);
+
+		    if (strcmp(line, "F") == 0 || strcmp(line, "FORWARD") == 0) {
+		        tt_control = true;
+		        left_percentage = 60;
+		        right_percentage = 60;
+		        drive();
+		    }
+		    else if (strcmp(line, "B") == 0 || strcmp(line, "BACK") == 0) {
+		        tt_control = true;
+		        left_percentage = -60;
+		        right_percentage = -60;
+		        drive();
+		    }
+		    else if (strcmp(line, "L") == 0 || strcmp(line, "LEFT") == 0) {
+		        tt_control = true;
+		        left_percentage = -40;
+		        right_percentage = 60;
+		        drive();
+		    }
+		    else if (strcmp(line, "R") == 0 || strcmp(line, "RIGHT") == 0) {
+		        tt_control = true;
+		        left_percentage = 60;
+		        right_percentage = -40;
+		        drive();
+		    }
+		    else if (strcmp(line, "S") == 0 || strcmp(line, "STOP") == 0) {
+		        tt_control = false;
+		        stop();
+		    }
+		    else {
+		        parseWilma(line);   // still handle joystick packets
+		    }
 		}
 
 
 		// print("x %d y %d \r\n",x_pos,y_pos);
 
 
-		switch (robot_state){
-			case STATE_DRIVING_FORWARD:
-				process_joystick_angle();
-				drive();
-//				right_percentage = 60;
-//				left_percentage = 60;
-//				drive();
-				if(button_pressed){
-					robot_state = STATE_STOP_INPUT;
-				}
-				break;
-			case STATE_STOP_INPUT:
-				// Not sure how we will detect the button press from wilma
-				stop(); //Added stop function.
-				if(button_pressed == false){
-					robot_state = STATE_DRIVING_FORWARD;
-				}
-				break;
+		switch (robot_state) {
+		    case STATE_DRIVING_FORWARD:
+		        if (!tt_control && !button_pressed) {
+		            process_joystick_angle();
+		            drive();
+		        }
+		        if (button_pressed) {
+		            robot_state = STATE_STOP_INPUT;
+		        }
+		        break;
+
+		    case STATE_STOP_INPUT:
+		        if (!button_pressed) {
+		            robot_state = STATE_DRIVING_FORWARD;
+		        }
+		        break;
 		}
 
 

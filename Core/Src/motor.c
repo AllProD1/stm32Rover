@@ -148,8 +148,8 @@ void set_motor_speed(double percents[]){
 	right_percentage = 0;
 	left_percentage = 0;
 	if (x_axis_percent > 5 || x_axis_percent <= -5){
-		right_percentage -= 0.5*x_axis_percent; //X is pos to go right if x is negative this automatically inverts correctly.
-		left_percentage += 0.5*x_axis_percent;
+		right_percentage += 0.75*x_axis_percent; //X is pos to go right if x is negative this automatically inverts correctly.
+		left_percentage -= 0.75*x_axis_percent;
 	}
 
 	if (y_axis_percent > 5 || y_axis_percent <= -5){

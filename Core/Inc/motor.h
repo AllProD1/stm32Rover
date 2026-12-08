@@ -5,6 +5,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
+#include <stdbool.h>          // add this
 
 void forward(void);
 void backward(void);
@@ -19,6 +20,6 @@ void set_motor_speed(double percents[]);
 void turn_right(void);
 void turn_left(void);
 void drive(void);
-
+extern bool tt_control;
 
 #endif /* __MOTOR_H */
