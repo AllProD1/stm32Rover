@@ -35,6 +35,8 @@
 #include "usart_ringbuffer.h"
 #include "hc_12.h"
 #include <stdbool.h>
+#include <stdlib.h>
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -89,6 +91,8 @@ double joystick_percents[2] = {0,0};
 bool button_pressed = false;
 bool reverse = false;
 
+char x_char, y_char, button_char;
+
 // enum for the robot movement state machines
 typedef enum {
 
@@ -97,10 +101,10 @@ typedef enum {
 //	STATE_STOP_TURNING,
 //	STATE_DRIVING_BACK,
 //	STATE_PURELY_PAUSING,
-	STATE_REVERSE,
-	STATE_TURN_LEFT,
-	STATE_TURN_RIGHT,
-	STATE_STOP_MOVING,
+//	STATE_REVERSE,
+//	STATE_TURN_LEFT,
+//	STATE_TURN_RIGHT,
+//	STATE_STOP_MOVING,
 	STATE_STOP_INPUT
 } RobotState;
 
@@ -285,6 +289,20 @@ void process_joystick_angle(void){ // TODO will return negative values, simply s
 //    }
 }
 
+void parseWilma(const char *msg) {
+	sscanf(msg, "%9[^,],%9[^,],%9s", x_char, y_char, button_char);
+//	sscanf(&x_char, "%d", &x_pos);
+//	sscanf(&y_char, "%d", &y_pos);
+//	sscanf(&button_char, "%d", &button_pressed);
+//	x_pos = atoi(x_char);
+//	y_pos = atoi(y_char);
+//	button_pressed = atoi(button_char);
+	x_pos = x_char - '0';
+	y_pos = y_char - '0';
+	button_pressed = button_char - '0';
+}
+
+
 
 // START UP COMMAND TO SHOW ALL LIGHTS AND THE HORN SYSTEM WORK PER REQUIREMENTS
 
@@ -453,7 +471,7 @@ int main(void)
 		    snprintf(msg, sizeof(msg), "%d.%03d,%ld,%d",
 		             millivolts / 1000, millivolts % 1000,
 		             (long)Distance,
-		             (int)(get_servo_angle()/500*90)); //This returns it as an angle
+		             (int)(get_servo_angle()/1500*90)); //This returns it as an angle
 
 		    HC12_SendLine(&HC12_U5, msg);
 //		    print("TX: [%s]\r\n", msg);
@@ -464,6 +482,7 @@ int main(void)
 		if (len > 0) {
 		    print("RX: [%s]\r\n", line);
 		    // parse / act on the command here
+		    parseWilma(line);
 		}
 
 
@@ -472,6 +491,7 @@ int main(void)
 
 		switch (robot_state){
 			case STATE_DRIVING_FORWARD:
+				process_joystick_angle();
 				drive();
 				if(button_pressed){
 					robot_state = STATE_STOP_INPUT;

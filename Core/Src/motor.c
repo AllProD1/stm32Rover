@@ -180,6 +180,7 @@ void set_motor_speed(double percents[]){
 }
 
 void drive(void){
+
 	if (left_percentage < 0.0) {
 		// Left, Backwards
 		double L_Speed = (-left_percentage/100.0)*(4000);
