@@ -491,8 +491,8 @@ int main(void)
 //				drive();
 				if(button_pressed){
 					robot_state = STATE_STOP_INPUT;
-					break;
 				}
+				break;
 			case STATE_STOP_INPUT:
 				// Not sure how we will detect the button press from wilma
 				if(button_pressed == false){

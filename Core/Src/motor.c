@@ -25,8 +25,6 @@ double left_percentage = 20; //55.55;
 
 
 void forward(void) {
-
-
 		// Right, forwards
 		double R_Speed = (right_percentage/100.0)*(4000);
 		HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
@@ -147,41 +145,22 @@ void set_default_motor_speed(void){
 void set_motor_speed(double percents[]){
 	int x_axis_percent = percents[0];
 	int y_axis_percent = percents[1];
-
 	right_percentage = 0;
 	left_percentage = 0;
-
-
-	if (x_axis_percent > 5){
-		right_percentage -= 0.5*x_axis_percent;
+	if (x_axis_percent > 5 || x_axis_percent <= -5){
+		right_percentage -= 0.5*x_axis_percent; //X is pos to go right if x is negative this automatically inverts correctly.
 		left_percentage += 0.5*x_axis_percent;
-	}
-	else if (x_axis_percent <= -5){
-		left_percentage += 0.5*x_axis_percent;
-		right_percentage -= 0.5*x_axis_percent;
 	}
 
 	if (y_axis_percent > 5 || y_axis_percent <= -5){
 		right_percentage += y_axis_percent;
 		left_percentage += y_axis_percent;
 	}
-//	else {
-//		right_percentage = 0;
-//		left_percentage = 0;
-//	}
-
-	if(right_percentage > 100.0){
-		right_percentage = 100.0;
-	}
-	if(right_percentage < -100.0){
-		right_percentage = -100.0;
-	}
-	if(left_percentage > 100.0){
-		left_percentage = 100.0;
-	}
-	if(left_percentage < -100.0){
-		left_percentage = -100.0;
-	}
+	//Clamping
+	if(right_percentage > 100.0) right_percentage = 100.0;
+	if(right_percentage < -100.0) right_percentage = -100.0;
+	if(left_percentage > 100.0) left_percentage = 100.0;
+	if(left_percentage < -100.0) left_percentage = -100.0;
 }
 
 void drive(void){
