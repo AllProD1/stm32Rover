@@ -34,6 +34,7 @@
 #include "motor.h"
 #include "usart_ringbuffer.h"
 #include "hc_12.h"
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -85,19 +86,21 @@ uint32_t diffTime = 0;
 uint16_t x_pos = 0, y_pos = 0; // for joystick
 //double x_percent = 0, y_percent = 0;
 double joystick_percents[2] = {0,0};
+bool button_pressed = false;
+bool reverse = false;
 
 // enum for the robot movement state machines
 typedef enum {
-	//TODO delete these? I dont think we will need any except for driving forward.
-    STATE_DRIVING_FORWARD,
-	STATE_PAUSING_To_TURN,
-	STATE_STOP_TURNING,
-	STATE_DRIVING_BACK,
-	STATE_PURELY_PAUSING,
 
+    STATE_DRIVING_FORWARD,
+//	STATE_PAUSING_To_TURN,
+//	STATE_STOP_TURNING,
+//	STATE_DRIVING_BACK,
+//	STATE_PURELY_PAUSING,
 	STATE_REVERSE,
 	STATE_TURN_LEFT,
 	STATE_TURN_RIGHT,
+	STATE_STOP_MOVING,
 	STATE_STOP_INPUT
 } RobotState;
 
@@ -264,16 +267,23 @@ uint32_t get_servo_angle(void){
 }
 
 static double joystick_to_percent(uint32_t pos){
-    // 0 -> -100, 512 -> 0, 1023 -> +100
-    return ((double)pos - 512.0) / 511.0 * 100.0;
+    // 0 -> 100, 2048 -> 0, 4096 -> -100
+    return ((double)pos - 2048.0) / 2048.0 * -100.0;
 }
 
 void process_joystick_angle(void){ // TODO will return negative values, simply set those to reverse using an if statement or switch?
     joystick_percents[0] = joystick_to_percent(x_pos);
     joystick_percents[1] = joystick_to_percent(y_pos);
+    set_motor_speed(joystick_percents);
+
+//    if (joystick_percents[1] < 0.0){
+//    		reverse = false;
+//    		robot_state = STATE_DRIVING_FORWARD;
+//    } else {
+//    		reverse = true;
+//    		robot_state = STATE_REVERSE;
+//    }
 }
-
-
 
 
 // START UP COMMAND TO SHOW ALL LIGHTS AND THE HORN SYSTEM WORK PER REQUIREMENTS
@@ -462,16 +472,18 @@ int main(void)
 
 		switch (robot_state){
 			case STATE_DRIVING_FORWARD:
-				break;
-			case STATE_REVERSE:
-				break;
-			case STATE_TURN_LEFT:
-				break;
-			case STATE_TURN_RIGHT:
-				break;
+				drive();
+				if(button_pressed){
+					robot_state = STATE_STOP_INPUT;
+				}
 			case STATE_STOP_INPUT:
+				// Not sure how we will detect the button press from wilma
+				if(button_pressed == false){
+					robot_state = STATE_DRIVING_FORWARD;
+				}
 				break;
 		}
+
 
 		// THIS SWITCH BELOW IS HUGE should help us going forward
 		// Lachlan you should be able to set up your own cases that will correct it left vs. right
