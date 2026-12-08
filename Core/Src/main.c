@@ -164,7 +164,7 @@ float readaltra(void){
 //	HAL_Delay(50);
 //	print("%s", out);
 
-//	HD44780_Clear();
+//HD44780_Clear();
 //	HD44780_SetCursor(0,0);
 //	HD44780_PrintStr(buffer);
 //	HAL_Delay(50);
