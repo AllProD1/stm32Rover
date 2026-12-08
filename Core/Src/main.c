@@ -32,6 +32,11 @@
 #include "Command_Process.h"
 #include "liquidcrystal_i2c.h"
 #include "motor.h"
+#include "usart_ringbuffer.h"
+#include "hc_12.h"
+#include <stdbool.h>
+#include <stdlib.h>
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -80,13 +85,27 @@ uint32_t startTime = 0;
 uint32_t stopTime = 0;
 uint32_t diffTime = 0;
 
+uint16_t x_pos = 0, y_pos = 0; // for joystick
+//double x_percent = 0, y_percent = 0;
+double joystick_percents[2] = {0,0};
+bool button_pressed = false;
+bool reverse = false;
+
+char x_char, y_char, button_char;
+
 // enum for the robot movement state machines
 typedef enum {
+
     STATE_DRIVING_FORWARD,
-	STATE_PAUSING_To_TURN,
-	STATE_STOP_TURNING,
-	STATE_DRIVING_BACK,
-	STATE_PURELY_PAUSING
+//	STATE_PAUSING_To_TURN,
+//	STATE_STOP_TURNING,
+//	STATE_DRIVING_BACK,
+//	STATE_PURELY_PAUSING,
+//	STATE_REVERSE,
+//	STATE_TURN_LEFT,
+//	STATE_TURN_RIGHT,
+//	STATE_STOP_MOVING,
+	STATE_STOP_INPUT
 } RobotState;
 
 RobotState robot_state = STATE_DRIVING_FORWARD; // start the state machine in driving forwards
@@ -102,39 +121,6 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
-// LED CODE WE HAD ISSUES WITH THIS DURING TESTING THE BRAKE LIGHTS
-// COMMENTING IT OUT FIXED THE ISSUES SHOULD CONSIDER REMOVING IT SOON
-
-//void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-//	if (htim->Instance == TIM4) {
-//	if (left_turn_active) {
-//	HAL_GPIO_TogglePin(L_TAILLIGHT_GPIO_Port, L_TAILLIGHT_Pin);
-//	}
-//	else {
-//	// Make sure the light is forced off when not turning
-//	// HAL_GPIO_WritePin(L_TAILLIGHT_GPIO_Port, L_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//		HAL_GPIO_WritePin(L_TAILLIGHT_GPIO_Port, L_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//	}
-//	if (right_turn_active) {
-//	HAL_GPIO_TogglePin(R_TAILLIGHT_GPIO_Port, R_TAILLIGHT_Pin);
-//	}
-//	else {
-//	// HAL_GPIO_WritePin(R_TAILLIGHT_GPIO_Port, R_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//		HAL_GPIO_WritePin(R_TAILLIGHT_GPIO_Port, R_TAILLIGHT_Pin, GPIO_PIN_RESET);
-//	}
-//
-//	// horn
-//	if (horn) {
-//	HAL_GPIO_TogglePin(HORN_GPIO_Port, HORN_Pin);
-//	} else {
-//	// HAL_GPIO_WritePin(HORN_GPIO_Port, HORN_Pin, GPIO_PIN_RESET);
-//		HAL_GPIO_WritePin(HORN_GPIO_Port, HORN_Pin, GPIO_PIN_RESET);
-//				}
-//	}
-//}
-
-
 
 
 
@@ -233,9 +219,9 @@ void battery_voltage_shutdown(void){
 			HAL_TIM_PWM_Stop(&htim3, TIM_CHANNEL_1);
 			HAL_TIM_PWM_Stop(&htim3, TIM_CHANNEL_2);
 			int millivolts = (int)(voltage * 1000.0f + 0.5f);
-						int volts = millivolts / 1000;
-						int frac = millivolts % 1000;
-						print(" %d.%03d\r\n", volts, frac);
+			int volts = millivolts / 1000;
+			int frac = millivolts % 1000;
+			print(" %d.%03d\r\n", volts, frac);
 
 			// Pls Turn off lights.
 			while (1==1){
@@ -274,6 +260,47 @@ void TurnSignals(void) { //Credit goes to grok.
     }
 }
 
+
+
+void set_default_servo_angle(void){
+	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1500);   // ~90°
+}
+
+uint32_t get_servo_angle(void){
+	return __HAL_TIM_GET_COMPARE(&htim2, TIM_CHANNEL_2);
+}
+
+static double joystick_to_percent(uint32_t pos){
+    // 0 -> 100, 2048 -> 0, 4096 -> -100
+    return ((double)pos - 2048.0) / 2048.0 * -100.0;
+}
+
+void process_joystick_angle(void){ // TODO will return negative values, simply set those to reverse using an if statement or switch?
+    joystick_percents[0] = joystick_to_percent(x_pos);
+    joystick_percents[1] = joystick_to_percent(y_pos);
+    set_motor_speed(joystick_percents);
+
+//    if (joystick_percents[1] < 0.0){
+//    		reverse = false;
+//    		robot_state = STATE_DRIVING_FORWARD;
+//    } else {
+//    		reverse = true;
+//    		robot_state = STATE_REVERSE;
+//    }
+}
+
+void parseWilma(const char *msg) {
+	sscanf(msg, "%9[^,],%9[^,],%9s", x_char, y_char, button_char);
+//	sscanf(&x_char, "%d", &x_pos);
+//	sscanf(&y_char, "%d", &y_pos);
+//	sscanf(&button_char, "%d", &button_pressed);
+//	x_pos = atoi(x_char);
+//	y_pos = atoi(y_char);
+//	button_pressed = atoi(button_char);
+	x_pos = x_char - '0';
+	y_pos = y_char - '0';
+	button_pressed = button_char - '0';
+}
 
 
 
@@ -353,6 +380,7 @@ int main(void)
   MX_TIM3_Init();
   MX_TIM8_Init();
   MX_TIM4_Init();
+  MX_UART5_Init();
   /* USER CODE BEGIN 2 */
 
   // bat mon stuff
@@ -383,9 +411,15 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+    UART_ringbuffer_init(&huart2_ctx, &huart2, 512, 512);
   print("\033[H\033[2J");
   print("Rover v0.1 %s %s\r\n\r\n", __DATE__, __TIME__);
   battery_voltage_shutdown();
+  UART_ringbuffer_init(&huart5_ctx, &huart5, 1024, 256);
+  HC12_init(&HC12_U5, &huart5_ctx, HC12_SET_GPIO_Port, HC12_SET_Pin);
+
+
+
 
   // boot up delay
 //  HAL_Delay(500);
@@ -399,39 +433,83 @@ int main(void)
 
   startTime = HAL_GetTick(); // start the "timer" for how long it takes to go down the hall (one way)
   set_default_motor_speed();
-  HC12_Check(&HC12_U4);
+  HC12_Check(&HC12_U5);
+  print("HC12_Check done\r\n");
   while (1)
   {
 
  // tasks that are always running
-
 		HeartBeat();
 		TurnSignals();   // same 250 ms rhythm
 		Command_Proc();
 		battery_voltage_shutdown();
-
 		readaltra();
 
 
-		// logic to control movement for the project phase
-
-
-
-		// This should stop the rover on the way back. Subtracting 7200 for the time it takes to turn around.
-//		if (HAL_GetTick() - stopTime - turn_around_time >= diffTime && robot_state == STATE_DRIVING_BACK) {
-//				stop();
-//				BREAKLIGHTS(GPIO_PIN_SET);
-//				for (uint32_t start_tick = HAL_GetTick(); (HAL_GetTick() - start_tick) < 1000;) {}
-//				BREAKLIGHTS(GPIO_PIN_SET);
-//				while(1){}
+		HC12_Proc(&HC12_U5);
+//		int millivolts = (int)(getBatteryVoltage() * 1000.0f + 0.5f);
+//
+//		char msg[32];
+//		snprintf(msg, sizeof(msg), "%d.%03d,%ld,%d", millivolts/1000,millivolts%1000, readaltra(), get_servo_angle());
+//		HC12_SendLine(&HC12_U5, msg);
+//		print("TX: [%s]\r\n",msg);
+//		char line[64];
+//		uint16_t len = HC12_WaitForResp(&HC12_U5,line,sizeof(line));
+//		if (len > 0) {
+//			print("RX: [%s]\r\n", line);
 //		}
-//
-//
-//		// THIS SWITCH BELOW IS HUGE should help us going forward
-//		// Lachlan you should be able to set up your own cases that will correct it left vs. right
-//		// I also think the timer here may help us remember where we started I am not sure though
-//
-//		// switch loop to control the conditions for driving the robot
+		//rn, what was Ben working on. Motor stuff.
+		//Antyhing with the button.
+		static uint32_t t_tx = 0;
+		const uint32_t TX_INTERVAL_MS = 200;   // 5 Hz — change to 500, 1000, etc.
+
+		if (HAL_GetTick() - t_tx >= TX_INTERVAL_MS) {
+		    t_tx = HAL_GetTick();
+
+		    int millivolts = (int)(getBatteryVoltage() * 1000.0f + 0.5f);
+		    char msg[32];
+		    snprintf(msg, sizeof(msg), "%d.%03d,%ld,%d",
+		             millivolts / 1000, millivolts % 1000,
+		             (long)Distance,
+		             (int)(get_servo_angle()/1500*90)); //This returns it as an angle
+
+		    HC12_SendLine(&HC12_U5, msg);
+//		    print("TX: [%s]\r\n", msg);
+		}
+		// receive — runs every loop iteration
+		char line[64];
+		uint16_t len = UART_GetLine(&huart5_ctx, (uint8_t *)line, sizeof(line));
+		if (len > 0) {
+		    print("RX: [%s]\r\n", line);
+		    // parse / act on the command here
+		    parseWilma(line);
+		}
+
+
+
+
+
+		switch (robot_state){
+			case STATE_DRIVING_FORWARD:
+				process_joystick_angle();
+				drive();
+				if(button_pressed){
+					robot_state = STATE_STOP_INPUT;
+				}
+			case STATE_STOP_INPUT:
+				// Not sure how we will detect the button press from wilma
+				if(button_pressed == false){
+					robot_state = STATE_DRIVING_FORWARD;
+				}
+				break;
+		}
+
+
+		// THIS SWITCH BELOW IS HUGE should help us going forward
+		// Lachlan you should be able to set up your own cases that will correct it left vs. right
+		// I also think the timer here may help us remember where we started I am not sure though
+
+		// switch loop to control the conditions for driving the robot
 //		 switch (robot_state)
 //		  {
 //		 	 // default drive forward that stops when 2ft from object sets break lights
@@ -450,7 +528,7 @@ int main(void)
 //		            if (servo_state == 2 && (HAL_GetTick() - servo_millis) >= 200) {
 //		                float d = readaltra();
 //		                const float target   = 105.0f;
-//		                const float deadband = 8.0f;
+//		                const float deadband = 9.0f;
 //		                const float kp       = 0.018f;   // tune this
 //
 //		                if (d > 15.0f && d < 250.0f) {
@@ -503,6 +581,7 @@ int main(void)
 //		        		diffTime = stopTime - startTime - 3000; // subtract startTime from stopTime to determine how long it took, subtract 3000 for time waiting.
 //		            turn_around();
 //		            motor_millis = HAL_GetTick();
+//		            set_default_motor_speed();
 //		            robot_state = STATE_STOP_TURNING;
 //		        }
 //
@@ -521,7 +600,8 @@ int main(void)
 //		        break;
 //
 //		    case STATE_DRIVING_BACK:
-//		    	if (readaltra() <= stop_distance && servo_state == 1 && HAL_GetTick() - servo_millis >= 300){
+//
+//		    	if (readaltra() <= stop_distance && servo_state == 2 && HAL_GetTick() - servo_millis >= 300){
 //		    		print(" I'm Braking! 2\r\n");
 //		    		BREAKLIGHTS(GPIO_PIN_SET);
 //		    		stop();
@@ -531,7 +611,7 @@ int main(void)
 //		        	BREAKLIGHTS(GPIO_PIN_RESET);
 //		    	    forward();
 //		    	    moveServo_left_forward(); // servo control on the way back the hall
-//		    	    if (servo_state == 2 && (HAL_GetTick() - servo_millis) >= 200) {
+//		    	    if (servo_state == 1 && (HAL_GetTick() - servo_millis) >= 200) {
 //						float d = readaltra();
 //						const float target   = 105.0f;
 //						const float deadband = 8.0f;
@@ -567,11 +647,11 @@ int main(void)
 //		    	}
 //		    	break;
 //
-//		    case STATE_PURELY_PAUSING:
+//		    	case STATE_PURELY_PAUSING:
 //
-//			if (readaltra() > stop_distance && servo_state == 1){
-//				robot_state = STATE_DRIVING_BACK;           // path cleared
-//			}
+//				if (readaltra() > stop_distance && servo_state == 1){
+//					robot_state = STATE_DRIVING_BACK;           // path cleared
+//				}
 //			break;
 //		    }
 

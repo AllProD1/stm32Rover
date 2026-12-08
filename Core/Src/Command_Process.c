@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "Command_Process.h"
+#include "usart_ringbuffer.h"
 
 #define MAX_CMD_ARGS 10
 char *argv[MAX_CMD_ARGS];   // Array of pointers to tokens
