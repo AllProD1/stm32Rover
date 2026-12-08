@@ -164,6 +164,19 @@ void set_motor_speed(double percents[]){
 		right_percentage = 0;
 		left_percentage = 0;
 	}
+
+	if(right_percentage > 100.0){
+		right_percentage = 100.0;
+	}
+	if(right_percentage < -100.0){
+		right_percentage = -100.0;
+	}
+	if(left_percentage > 100.0){
+		left_percentage = 100.0;
+	}
+	if(left_percentage < -100.0){
+		left_percentage = -100.0;
+	}
 }
 
 void drive(void){
